@@ -1,9 +1,9 @@
 from copy import copy
 from typing import TYPE_CHECKING
 
-import orjson
 from fastapi.exceptions import RequestValidationError
 from fastapi.routing import APIRoute
+from pydantic_core import from_json
 from starlette.exceptions import HTTPException
 from structlog import get_logger
 from structlog.contextvars import bind_contextvars, clear_contextvars
@@ -131,7 +131,7 @@ def get_logging_route(application_name: str) -> type[APIRoute]:
 
                 if REQUEST_LOGGING and request.url.path.rstrip("/") not in IGNORED_ROUTES:
                     if response.media_type == "application/json":
-                        response_data = str(orjson.loads(response.body))[:MAX_LOG_LENGTH]
+                        response_data = str(from_json(response.body))[:MAX_LOG_LENGTH]  # ty:ignore[invalid-argument-type]
                     else:
                         response_data = str(response.body)[:MAX_LOG_LENGTH] if response.body else None
                     logger.debug(

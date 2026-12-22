@@ -56,10 +56,12 @@ spec:
 {{ toYaml . | indent 12 }}
 {{- end }}
           command:
-            - sh
+            - kopf
           args:
-            - "-c"
-            - "kopf run --all-namespaces --liveness=http://0.0.0.0:{{ .Values.manager.deployment.healthPort }}{{ template "probes.endpoint" . }} app/handlers.py"
+            - run
+            - "--all-namespaces"
+            - "--liveness=http://0.0.0.0:{{ .Values.manager.deployment.healthPort }}{{ template "probes.endpoint" . }}"
+            - app/handlers.py
           livenessProbe:
             httpGet:
               path: {{ template "probes.endpoint" . }}
@@ -69,11 +71,8 @@ spec:
             periodSeconds: 15
           lifecycle:
             preStop:
-              exec:
-                command:
-                  - "/bin/sh"
-                  - "-c"
-                  - "sleep 15"
+              sleep:
+                seconds: 15
       restartPolicy: Always
       nodeSelector:
 {{- with .Values.manager.nodeSelector }}

@@ -1,9 +1,10 @@
 from asyncio import sleep
 from datetime import UTC, datetime
+from typing import TypedDict
 
-import orjson
 from kubernetes_asyncio.client import BatchV1Api, CustomObjectsApi
 from kubernetes_asyncio.client.exceptions import ApiException
+from pydantic_core import from_json
 from structlog import get_logger
 
 from app.api.labels import filter_labels
@@ -15,6 +16,14 @@ from app.models import KUNotFoundError, ResultsRequest, SyntheticLabels, Synthet
 KU_LABEL = "app.kubernetes.io/managed-by=kube-up"
 
 logger = get_logger()
+
+
+class _CRDKwargs(TypedDict):
+    name: str
+    namespace: str
+    group: str
+    version: str
+    plural: str
 
 
 async def update_state(results: ResultsRequest) -> None:
@@ -67,7 +76,7 @@ async def update_state(results: ResultsRequest) -> None:
 
     k8s_crd = CustomObjectsApi(API_CLIENT.client)
     # kwargs reused several times
-    crd_kwargs = {
+    crd_kwargs: _CRDKwargs = {
         "name": results.check_name or "",
         "namespace": namespace,
         "group": SETTINGS.ku_group,
@@ -124,9 +133,9 @@ async def get_check_statuses() -> tuple[bool, list[str], list[SyntheticsState]]:
     except ApiException as ex:
         if ex.status == 429:
             try:
-                response = orjson.loads(ex.body) if ex.body else {}
+                response = from_json(ex.body) if ex.body else {}
                 sleep_duration = response["details"]["retryAfterSeconds"]
-            except (AttributeError, orjson.JSONDecodeError, KeyError, TypeError) as inner_ex:
+            except (AttributeError, KeyError, TypeError, ValueError) as inner_ex:
                 log_exception(inner_ex, "failed to retrieve retryAfterSeconds, defaulting to 1 second")
                 sleep_duration = 1
             log_exception(ex, f"rate limited, retrying after {sleep_duration} second(s)")
