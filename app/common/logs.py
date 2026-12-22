@@ -2,10 +2,12 @@ import logging
 import sys
 import uuid
 from logging import config as logging_config
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
-import orjson
 import structlog
+from pydantic_core import to_json
+from pythonjsonlogger import defaults as json_logger_defaults
+from pythonjsonlogger.json import JsonFormatter
 from structlog import get_logger
 from structlog.processors import CallsiteParameter
 
@@ -36,22 +38,59 @@ logger = get_logger()
 
 def _dumps(event_dict: dict, default: Callable | None = None) -> bytes:
     """
-    Custom dumps function to order log fields and use orjson for serialization
+    Custom dumps function to order log fields and use pydantic_core for serialization
 
     :param event_dict: log event dict
-    :param default: default function for orjson
+    :param default: fallback function for pydantic_core
     :return: serialized log entry as bytes
     """
 
-    return orjson.dumps(
+    return to_json(
         {
             "timestamp": event_dict.pop("timestamp"),
             "level": event_dict.pop("level"),
             "message": event_dict.pop("event"),
             **event_dict,
         },
-        default,
+        fallback=default,
     )
+
+
+def _json_default(obj: Any) -> Any:
+    """
+    Encode non-standard types for the standard logging JSON formatter
+
+    :param obj: object to encode
+    :return: JSON-serializable representation
+    """
+
+    if json_logger_defaults.use_exception_default(obj):
+        return json_logger_defaults.exception_default(obj)
+    if json_logger_defaults.use_traceback_default(obj):
+        return json_logger_defaults.traceback_default(obj)
+    if json_logger_defaults.use_bytes_default(obj):
+        return json_logger_defaults.bytes_default(obj)
+    if json_logger_defaults.use_enum_default(obj):
+        return json_logger_defaults.enum_default(obj)
+    if json_logger_defaults.use_type_default(obj):
+        return json_logger_defaults.type_default(obj)
+    return json_logger_defaults.unknown_default(obj)
+
+
+class _PydanticJsonFormatter(JsonFormatter):
+    """
+    JSON formatter using pydantic_core for encoding
+    """
+
+    def jsonify_log_record(self, log_data: dict) -> str:
+        """
+        Serialize the log data as a JSON string
+
+        :param log_data: log record data
+        :return: JSON string
+        """
+
+        return to_json(log_data, fallback=_json_default).decode("utf-8")
 
 
 def get_new_request_id() -> str:
@@ -97,7 +136,7 @@ def setup_logging(level: str = "info", package_overrides: dict | None = None) ->
         "disable_existing_loggers": False,
         "formatters": {
             "json": {
-                "()": "pythonjsonlogger.orjson.OrjsonFormatter",
+                "()": _PydanticJsonFormatter,
                 "fmt": "%(asctime)s %(levelname)s %(message)s %(pathname)s %(lineno)d",
                 "datefmt": "%Y-%m-%dT%H:%M:%S",
                 "rename_fields": {"asctime": "timestamp", "levelname": "level"},

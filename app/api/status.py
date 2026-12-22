@@ -1,9 +1,9 @@
 from asyncio import sleep
 from datetime import UTC, datetime
 
-import orjson
 from kubernetes_asyncio.client import BatchV1Api, CustomObjectsApi
 from kubernetes_asyncio.client.exceptions import ApiException
+from pydantic_core import from_json
 from structlog import get_logger
 
 from app.api.labels import filter_labels
@@ -124,9 +124,9 @@ async def get_check_statuses() -> tuple[bool, list[str], list[SyntheticsState]]:
     except ApiException as ex:
         if ex.status == 429:
             try:
-                response = orjson.loads(ex.body) if ex.body else {}
+                response = from_json(ex.body) if ex.body else {}
                 sleep_duration = response["details"]["retryAfterSeconds"]
-            except (AttributeError, orjson.JSONDecodeError, KeyError, TypeError) as inner_ex:
+            except (AttributeError, KeyError, TypeError, ValueError) as inner_ex:
                 log_exception(inner_ex, "failed to retrieve retryAfterSeconds, defaulting to 1 second")
                 sleep_duration = 1
             log_exception(ex, f"rate limited, retrying after {sleep_duration} second(s)")
