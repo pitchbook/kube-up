@@ -1,5 +1,6 @@
 from asyncio import sleep
 from datetime import UTC, datetime
+from typing import TypedDict
 
 from kubernetes_asyncio.client import BatchV1Api, CustomObjectsApi
 from kubernetes_asyncio.client.exceptions import ApiException
@@ -15,6 +16,14 @@ from app.models import KUNotFoundError, ResultsRequest, SyntheticLabels, Synthet
 KU_LABEL = "app.kubernetes.io/managed-by=kube-up"
 
 logger = get_logger()
+
+
+class _CRDKwargs(TypedDict):
+    name: str
+    namespace: str
+    group: str
+    version: str
+    plural: str
 
 
 async def update_state(results: ResultsRequest) -> None:
@@ -67,7 +76,7 @@ async def update_state(results: ResultsRequest) -> None:
 
     k8s_crd = CustomObjectsApi(API_CLIENT.client)
     # kwargs reused several times
-    crd_kwargs = {
+    crd_kwargs: _CRDKwargs = {
         "name": results.check_name or "",
         "namespace": namespace,
         "group": SETTINGS.ku_group,

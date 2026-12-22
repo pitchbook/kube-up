@@ -7,7 +7,7 @@ from app.config import SETTINGS
 
 BASE_DIR = os.path.abspath(os.path.dirname(os.path.realpath(__file__)))
 with open(os.path.join(BASE_DIR, "cronjob.yaml")) as yaml_in:
-    CRONJOB = yaml.safe_load(yaml_in)
+    CRONJOB: dict = yaml.safe_load(yaml_in)
 
 HOST_ENV = [
     {
@@ -56,7 +56,7 @@ def get_cronjob_template(
 
 KU_STATE_PLURAL = "kustates"
 with open(os.path.join(BASE_DIR, "kustate.yaml")) as yaml_in:
-    KU_STATE = yaml.safe_load(yaml_in)
+    KU_STATE: dict = yaml.safe_load(yaml_in)
 
 
 def get_ku_state_template(

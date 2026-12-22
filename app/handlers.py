@@ -157,7 +157,7 @@ async def create_ku_resources(spec: dict, name: str, namespace: str, body: dict,
         await k8s_batch.create_namespaced_cron_job(
             namespace=namespace,
             body=cronjob,  # ty: ignore[invalid-argument-type]
-            _content_type=CREATE_CONTENT_TYPE,
+            _content_type=CREATE_CONTENT_TYPE,  # ty: ignore[unknown-argument]
         )
         logger.info("created cronjob resource", resourceName=name)
 
@@ -172,7 +172,7 @@ async def create_ku_resources(spec: dict, name: str, namespace: str, body: dict,
             plural=KU_STATE_PLURAL,
             namespace=namespace,
             body=ku_state,
-            _content_type=CREATE_CONTENT_TYPE,
+            _content_type=CREATE_CONTENT_TYPE,  # ty: ignore[unknown-argument]
         )
         logger.info("created KU State resource", resourceName=name)
 
@@ -230,7 +230,7 @@ async def update_ku_resources(spec: dict, name: str, namespace: str, body: dict,
                 name=name,
                 namespace=namespace,
                 body=cronjob,
-                _content_type=MERGE_CONTENT_TYPE,
+                _content_type=MERGE_CONTENT_TYPE,  # ty: ignore[unknown-argument]
             )
             logger.info("patched cronjob resource", resourceName=name)
         except Exception as ex:
@@ -239,7 +239,7 @@ async def update_ku_resources(spec: dict, name: str, namespace: str, body: dict,
                 await k8s_batch.create_namespaced_cron_job(
                     namespace=namespace,
                     body=cronjob,  # ty: ignore[invalid-argument-type]
-                    _content_type=CREATE_CONTENT_TYPE,
+                    _content_type=CREATE_CONTENT_TYPE,  # ty: ignore[unknown-argument]
                 )
                 logger.info("created cronjob resource", resourceName=name)
             else:
@@ -263,7 +263,7 @@ async def update_ku_resources(spec: dict, name: str, namespace: str, body: dict,
                 plural=KU_STATE_PLURAL,
                 namespace=namespace,
                 body=ku_state,
-                _content_type=MERGE_CONTENT_TYPE,
+                _content_type=MERGE_CONTENT_TYPE,  # ty: ignore[unknown-argument]
             )
             logger.info("patched KU State resource", resourceName=name)
         except Exception as ex:
@@ -278,7 +278,7 @@ async def update_ku_resources(spec: dict, name: str, namespace: str, body: dict,
                     plural=KU_STATE_PLURAL,
                     namespace=namespace,
                     body=ku_state,
-                    _content_type=CREATE_CONTENT_TYPE,
+                    _content_type=CREATE_CONTENT_TYPE,  # ty: ignore[unknown-argument]
                 )
                 logger.info("created KU State resource", resourceName=name)
             else:

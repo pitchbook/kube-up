@@ -43,10 +43,10 @@ spec:
 {{ toYaml . | indent 12 }}
 {{- end }}
           command:
-            - sh
+            - python
           args:
-            - "-c"
-            - "python -m app.application"
+            - "-m"
+            - "app.application"
           livenessProbe:
             httpGet:
               path: {{ template "probes.endpoint" . }}
@@ -63,11 +63,8 @@ spec:
             periodSeconds: 15
           lifecycle:
             preStop:
-              exec:
-                command:
-                  - "/bin/sh"
-                  - "-c"
-                  - "sleep 15"
+              sleep:
+                seconds: 15
       restartPolicy: Always
       nodeSelector:
 {{- with .Values.api.nodeSelector }}
