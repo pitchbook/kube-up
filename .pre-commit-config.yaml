@@ -44,3 +44,18 @@ repos:
         types: [ python ]
         pass_filenames: false
         always_run: true
+      - id: dco-signoff
+        name: dco-signoff
+        language: system
+        stages:
+          - prepare-commit-msg
+        always_run: true
+        entry: >
+          sh -c '
+          msg_file="${1}";
+          name="$(git config user.name)";
+          email="$(git config user.email)";
+          [ -n "${name}" ] && [ -n "${email}" ] || exit 0;
+          grep -q "^Signed-off-by: " "${msg_file}" ||
+          git interpret-trailers --if-exists doNothing --trailer "Signed-off-by: ${name} <${email}>" --in-place "${msg_file}"
+          ' _
